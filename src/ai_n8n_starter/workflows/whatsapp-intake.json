@@ -1,0 +1,115 @@
+{
+  "name": "whatsapp-intake",
+  "nodes": [
+    {
+      "id": "3c4d5e6f-0003-4a00-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-intake",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "3c4d5e6f-0003-4a00-8000-000000000002",
+      "name": "Normalize Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "1", "name": "from", "type": "string", "value": "={{ $json.body.from }}" },
+            { "id": "2", "name": "message", "type": "string", "value": "={{ $json.body.text }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3c4d5e6f-0003-4a00-8000-000000000003",
+      "name": "Classify Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LLM_HTTP_ENDPOINT }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "prompt", "value": "=Classify this customer message as sales, support, or billing: {{ $json.message }}" }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "llm-http", "name": "llm-http" }
+      }
+    },
+    {
+      "id": "3c4d5e6f-0003-4a00-8000-000000000004",
+      "name": "Route by Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [900, 300],
+      "parameters": {
+        "rules": {
+          "values": [
+            { "conditions": { "conditions": [{ "leftValue": "={{ $json.category }}", "rightValue": "sales" }] }, "outputKey": "sales" },
+            { "conditions": { "conditions": [{ "leftValue": "={{ $json.category }}", "rightValue": "support" }] }, "outputKey": "support" },
+            { "conditions": { "conditions": [{ "leftValue": "={{ $json.category }}", "rightValue": "billing" }] }, "outputKey": "billing" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3c4d5e6f-0003-4a00-8000-000000000005",
+      "name": "Notify Sales",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [1120, 200],
+      "parameters": { "resource": "page", "operation": "create" },
+      "credentials": { "notionApi": { "id": "notion-or-smtp", "name": "notion-or-smtp" } }
+    },
+    {
+      "id": "3c4d5e6f-0003-4a00-8000-000000000006",
+      "name": "Notify Support",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [1120, 300],
+      "parameters": { "resource": "page", "operation": "create" },
+      "credentials": { "notionApi": { "id": "notion-or-smtp", "name": "notion-or-smtp" } }
+    },
+    {
+      "id": "3c4d5e6f-0003-4a00-8000-000000000007",
+      "name": "Notify Billing",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1120, 400],
+      "parameters": { "toEmail": "billing@example.com", "subject": "New billing message" },
+      "credentials": { "smtp": { "id": "notion-or-smtp", "name": "notion-or-smtp" } }
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Normalize Message", "type": "main", "index": 0 }]] },
+    "Normalize Message": { "main": [[{ "node": "Classify Request", "type": "main", "index": 0 }]] },
+    "Classify Request": { "main": [[{ "node": "Route by Category", "type": "main", "index": 0 }]] },
+    "Route by Category": {
+      "main": [
+        [{ "node": "Notify Sales", "type": "main", "index": 0 }],
+        [{ "node": "Notify Support", "type": "main", "index": 0 }],
+        [{ "node": "Notify Billing", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "description": "Accept a customer message, classify the request, and route it to the right owner.",
+    "credentialsRequired": ["whatsapp", "llm-http", "notion-or-smtp"]
+  }
+}
