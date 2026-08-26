@@ -41,8 +41,16 @@ ai_n8n_starter/
 ## Install
 
 ```bash
+# macOS / Linux
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+```powershell
+# Windows (PowerShell)
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 ```
 
