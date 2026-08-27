@@ -49,6 +49,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "list-nodes", help="list the n8n node types a bundled workflow uses"
     )
     nodes_parser.add_argument("--name", choices=sorted(WORKFLOW_NAMES), required=True)
+
+    serve_cmd = subcommands.add_parser(
+        "serve", help="run the local web UI (requires the [web] extra)"
+    )
+    serve_cmd.add_argument("--host", default="127.0.0.1")
+    serve_cmd.add_argument("--port", type=int, default=8000)
     return parser
 
 
@@ -135,6 +141,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "list-nodes":
         for node_type in list_node_types(load_bundled_workflow(args.name)):
             print(node_type)
+        return 0
+
+    if args.command == "serve":
+        try:
+            import uvicorn
+
+            from .web import create_app
+        except ImportError:
+            print(
+                "the web UI needs the [web] extra: pip install 'ai-n8n-starter[web]'",
+                file=sys.stderr,
+            )
+            return 1
+        uvicorn.run(create_app(), host=args.host, port=args.port)
         return 0
 
     return 0

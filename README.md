@@ -35,7 +35,8 @@ ai_n8n_starter/
 ├── validator.py             Structural validation against n8n's export schema
 ├── registry.py                Locates bundled workflows via importlib.resources
 ├── flows.py                     Human-readable summaries, setup steps, checklist
-└── cli.py                        Command-line entry point
+├── web.py                          Local web UI: validate + visualize (optional [web] extra)
+└── cli.py                              Command-line entry point
 ```
 
 ## Install
@@ -54,9 +55,26 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-No runtime dependencies.
+No runtime dependencies. Add `[web]` to the extras above (e.g.
+`.[dev,web]`) for the local web UI covered below.
 
 ## Usage
+
+### Web UI
+
+```bash
+ai-n8n-starter serve
+```
+
+Opens `http://127.0.0.1:8000`: load any bundled workflow (or paste your
+own export), validate it, and see it drawn at the exact canvas
+positions n8n's own editor stored in the JSON — not a synthetic
+layout. Rename a node's connection target and the same validator that
+the `lint` command runs flags it, with the broken edge visible on the
+canvas. Single-user local tool: no login, no persistence beyond the
+process.
+
+### CLI
 
 ```bash
 ai-n8n-starter workflows
@@ -111,7 +129,7 @@ over. A dangling connection to a renamed node is never intentional.
 ## Development
 
 ```bash
-pytest                    # 37 tests, no network required
+pytest                    # 42 tests, no network required
 ruff check src tests
 mypy                      # strict
 ```
